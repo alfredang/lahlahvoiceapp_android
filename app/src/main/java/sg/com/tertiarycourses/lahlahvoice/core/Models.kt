@@ -53,7 +53,7 @@ data class DictationRecord(
 }
 
 data class Settings(
-    val style: WritingStyle = WritingStyle.CASUAL,
+    val style: WritingStyle = WritingStyle.CLEAR,
     /** Use Gemini Nano to understand what you meant, when this phone has it. */
     val useModel: Boolean = true,
     val keepHistory: Boolean = true,

@@ -26,7 +26,35 @@ object Faithfulness {
         // The model must not drop most of what was said: this catches it obeying dictated text.
         val outputSet = outputWords.toSet()
         val kept = inputWords.count { it in outputSet }
-        return kept.toDouble() / inputWords.size >= if (style == WritingStyle.CLEAR) 0.3 else 0.5
+        if (kept.toDouble() / inputWords.size < if (style == WritingStyle.CLEAR) 0.3 else 0.5) return false
+        // Clear rewrites may reword freely, so check that no phrase or number went missing.
+        return style != WritingStyle.CLEAR || (keepsNumbers(output, input) && !losesPhrase(output, input))
+    }
+
+    /** Every number in the dictation must survive. "One" is mostly a pronoun ("the blue one"). */
+    private fun keepsNumbers(output: String, input: String): Boolean {
+        val written = contentWords(output).toSet()
+        return contentWords(input).filter { it.toIntOrNull() != null && it != "1" }.all { it in written }
+    }
+
+    private val filler = setOf(
+        "about", "actually", "also", "basically", "because", "been", "could", "going", "have", "just",
+        "kind", "know", "like", "make", "maybe", "mean", "okay", "really", "right", "should", "some",
+        "sort", "that", "then", "there", "they", "thing", "think", "thinking", "this", "very", "want",
+        "well", "were", "what", "will", "with", "would", "yeah",
+    )
+
+    /** Whether a rewrite left out a whole phrase, rather than just wording it differently. */
+    internal fun losesPhrase(output: String, input: String): Boolean {
+        // Four letters are enough to match "confusing" with "confuses".
+        val stems = contentWords(output).map { it.take(4) }.toSet()
+        var missing = 0
+        for (word in contentWords(input)) {
+            if (word.length < 4 || word in filler) continue
+            missing = if (word.take(4) in stems) 0 else missing + 1
+            if (missing >= 3) return true
+        }
+        return false
     }
 
     /** The whole text returned twice only stands if the speaker said most of it twice. */

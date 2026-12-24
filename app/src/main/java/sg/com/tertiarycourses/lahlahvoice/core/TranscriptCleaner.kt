@@ -17,6 +17,7 @@ object TranscriptCleaner {
         if (english) {
             text = applyDeletions(text)
             text = removeEnglishFillers(text)
+            text = applyLikeForLikeCorrections(text)
             text = applyBacktracks(text)
             text = removeRepeats(text)
             text = applySpokenPunctuation(text)
@@ -81,6 +82,35 @@ object TranscriptCleaner {
             text = (kept + after).trim()
         }
         return text
+    }
+
+    private const val NUMBER_WORD =
+        """(?:\d[\d:.,]*|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)"""
+
+    /**
+     * "five no six people" → "six people", "eight thirty, no, eight fifteen" → "eight fifteen".
+     * A bare "no" is only a correction between two things of the same kind.
+     */
+    internal fun applyLikeForLikeCorrections(input: String): String {
+        val number = """$NUMBER_WORD(?:[\s-]+$NUMBER_WORD)*(?:\s*[ap]\.?m\b\.?)?"""
+        val day = """(?:mon|tues|wednes|thurs|fri|satur|sun)day"""
+        val month =
+            """(?:january|february|march|april|may|june|july|august|september|october|november|december)"""
+        val change =
+            """,?\s+(?:(?:or|oh|no|wait|sorry|actually|rather|i mean|make that),?\s+)*(?:no|wait|sorry|actually|rather|i mean|make that)[,?]?\s+"""
+        var text = input
+        for (kind in listOf(number, day, month)) {
+            // Said again with its preposition: "on Friday no on Monday" → "on Monday".
+            text = text.re("""\b(at|on|in|by|for)\s+$kind$change(?=\1\s+$kind\b)""", "")
+            // Twice, for a speaker who changes their mind twice.
+            repeat(2) { text = text.re("""\b$kind$change(?=$kind\b)""", "") }
+        }
+        // "the second chart no the third chart" → "the third chart": the same noun, said again.
+        // "It wasn't the first time, actually the second time" is left alone.
+        val the = """(?:the|an?|my|your|our)\s+"""
+        return text.re(
+            """(?<!n['’]t )(?<!\bnot )\b$the[\w'-]+\s+([a-z]{3,})$change(?=$the[\w'-]+\s+\1\b)""", "",
+        )
     }
 
     private val backtrackMarker = Regex(

@@ -20,7 +20,7 @@ This is the Android version of [LahLah Voice for Mac, Windows and iPhone](https:
 - **Gemini Nano** (on supported phones such as the Pixel 9 and Galaxy S25) works out what you meant,
   fixes words the recogniser misheard and applies your writing style. Other phones use the
   built-in rules.
-- **Writing styles:** Clear and concise, Casual, Polished, Very casual, As spoken.
+- **Writing styles:** Clear and concise (the default), Casual, Polished, Very casual, As spoken.
 - **About you:** notes ("I teach group theory") and a sample of your writing. They help the model hear
   the right word and match your tone, and are never added to your text.
 - **Dictionary** for names and terms, and **history**, both kept on the phone.
@@ -32,10 +32,11 @@ Microphone → Android SpeechRecognizer (on-device when available) → rules →
 ```
 
 - **Rules** (`core/TranscriptCleaner.kt`) are a port of the Mac and iPhone rules: fillers,
-  stutters, "scratch that", "no wait" corrections, spoken punctuation and numbered lists.
+  stutters, "scratch that", "no wait" and "five, no, six" corrections, spoken punctuation and numbered
+  lists.
 - **Gemini Nano** (`core/GeminiEditor.kt`) runs through Android AICore with ML Kit GenAI. Its output
-  is rejected (`core/Faithfulness.kt`) if it answers a dictated question, invents a number or drops
-  most of what was said. Any failure keeps the rule-based text.
+  is rejected (`core/Faithfulness.kt`) if it answers a dictated question, invents or loses a number, or
+  leaves out a phrase. Any failure keeps the rule-based text.
 - **Speech** (`speech/Dictation.kt`) prefers the on-device recogniser. If the phone lacks the offline
   pack for the language, it asks Android to download it and uses the standard recogniser meanwhile.
   Pauses don't end a dictation; tapping the mic again does.

@@ -13,6 +13,15 @@ import org.json.JSONArray
 class Store private constructor(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("lahlah", Context.MODE_PRIVATE)
 
+    init {
+        // Casual was the default until versionCode 5. Move it to Clear once; it can be changed back.
+        if (!prefs.getBoolean("clearStyleOnce", false)) {
+            val edit = prefs.edit().putBoolean("clearStyleOnce", true)
+            if (prefs.getString("style", null) == WritingStyle.CASUAL.name) edit.remove("style")
+            edit.apply()
+        }
+    }
+
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
 
@@ -62,7 +71,7 @@ class Store private constructor(context: Context) {
     }
 
     private fun loadSettings() = Settings(
-        style = runCatching { WritingStyle.valueOf(prefs.getString("style", null)!!) }.getOrDefault(WritingStyle.CASUAL),
+        style = runCatching { WritingStyle.valueOf(prefs.getString("style", null)!!) }.getOrDefault(WritingStyle.CLEAR),
         useModel = prefs.getBoolean("useModel", true),
         keepHistory = prefs.getBoolean("keepHistory", true),
         languageTag = prefs.getString("languageTag", null) ?: "en-US",

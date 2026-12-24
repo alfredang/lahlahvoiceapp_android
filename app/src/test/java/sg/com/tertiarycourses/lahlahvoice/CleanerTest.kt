@@ -53,4 +53,23 @@ class CleanerTest {
     @Test fun personalContextOnlyWhenThereIsSomething() {
         assertEquals("", DictationPipeline.personalContext(emptyList(), "too short", WritingStyle.CASUAL))
     }
+
+    @Test fun sameKindSaidAgainReplacesTheFirst() {
+        for ((said, expected) in listOf(
+            "book a table for five no six people at seven" to "book a table for six people at seven",
+            "come at eight thirty no eight fifteen" to "come at eight fifteen",
+            "send it on Monday sorry Tuesday" to "send it on Tuesday",
+            "remove the second chart no the third chart and send it" to "remove the third chart and send it",
+            "it wasn't the first time actually the second time" to "it wasn't the first time actually the second time",
+            "there are five no problem" to "there are five no problem",
+        )) assertEquals(expected, TranscriptCleaner.applyLikeForLikeCorrections(said))
+    }
+
+    @Test fun clearRewriteMustKeepPhrasesAndNumbers() {
+        val said = "the projector is broken so please order another bulb and tell the twelve students class starts late"
+        val good = "The projector broke. Please order another bulb and tell the 12 students that class is starting late."
+        assertTrue(Faithfulness.isFaithful(good, said, WritingStyle.CLEAR))
+        assertFalse(Faithfulness.isFaithful("The projector is broken. Tell the twelve students.", said, WritingStyle.CLEAR))
+        assertFalse(Faithfulness.isFaithful(good.replace("the 12 ", ""), said, WritingStyle.CLEAR))
+    }
 }

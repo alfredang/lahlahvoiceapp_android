@@ -2,6 +2,16 @@
 
 All notable changes to LahLah Voice for Android. Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.0] — 2026-12-25 · versionCode 5
+
+### Changed
+- Writes what you meant: on phones with Gemini Nano, rambling speech now becomes a clear message by default. You can change the style in Personalize.
+- Follows more changes of mind, such as "five, no, six people" and "the second chart, no, the third chart".
+- Checks each rewrite for missing phrases and numbers, and keeps your own words if any were lost.
+
+### Play submission
+- Production track, full rollout. Replaces versionCode 4.
+
 ## [1.0] — 2026-12-24 · versionCode 4
 
 ### Changed
