@@ -2,10 +2,13 @@
 
 All notable changes to LahLah Voice for Android. Format: [Keep a Changelog](https://keepachangelog.com).
 
-## [Unreleased]
+## [1.0] — 2026-12-24 · versionCode 4
 
 ### Changed
 - App icon: the ring is larger, and the centred microphone is orange with a black stand.
+
+### Play submission
+- Production track, full rollout. Replaces versionCode 3.
 
 ## [1.0] — 2026-12-24 · versionCode 3
 

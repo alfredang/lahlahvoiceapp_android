@@ -22,7 +22,7 @@ android {
         // Gemini Nano (ML Kit GenAI) needs 26. On-device speech recognition needs 31.
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "1.0"
     }
 
