@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LahLah family icon: white disc, ember ring and an ink microphone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:strokeColor="#E8743B" android:strokeWidth="3.66"
+        android:pathData="M31.92,54 A22.08,22.08 0 1 1 76.08,54 A22.08,22.08 0 1 1 31.92,54 Z" />
+    <path android:strokeColor="#1C1B19" android:strokeWidth="9.84" android:strokeLineCap="round"
+        android:pathData="M54,44.86 L54,52.88" />
+    <path android:strokeColor="#1C1B19" android:strokeWidth="2.81" android:strokeLineCap="round"
+        android:pathData="M45,53.02 A9,9 0 0 0 63,53.02 M54,62.02 L54,66.66 M48.94,66.66 L59.06,66.66" />
+</vector>

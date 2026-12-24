@@ -56,7 +56,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painterResource(R.mipmap.ic_launcher), contentDescription = null,
+                        painterResource(R.drawable.app_logo), contentDescription = null,
                         modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)),
                     )
                     Column(Modifier.padding(start = 12.dp)) {

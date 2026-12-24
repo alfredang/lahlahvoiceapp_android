@@ -4,7 +4,9 @@ Say what you mean, in any app. LahLah Voice turns natural speech into finished t
 pause fillers and false starts, follows spoken corrections ("Tuesday, no wait, Wednesday"), and
 writes what you intended, with Gemini Nano on phones that have it.
 
-This is the Android version of [LahLah Voice for Mac and iPhone](https://github.com/alfredang/lahlahvoiceapp).
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=sg.com.tertiarycourses.lahlahvoice)**
+
+This is the Android version of [LahLah Voice for Mac, Windows and iPhone](https://github.com/alfredang/lahlahvoiceapp).
 
 | Dictate | Keyboard | Personalize | About you |
 |---|---|---|---|
