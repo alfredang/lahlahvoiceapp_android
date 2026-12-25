@@ -18,6 +18,7 @@ object Faithfulness {
         if (!(numbers(output) - listMarkers(output)).all { it in numbers(input) }) return false
         if (input.contains("\n") && !output.contains("\n")) return false
         if (repeatsItself(outputWords, inputWords)) return false
+        if (!keepsBorrowedWords(output, input)) return false
 
         val inputSet = inputWords.toSet()
         val overlap = outputWords.count { it in inputSet }
@@ -29,6 +30,16 @@ object Faithfulness {
         if (kept.toDouble() / inputWords.size < if (style == WritingStyle.CLEAR) 0.3 else 0.5) return false
         // Clear rewrites may reword freely, so check that no phrase or number went missing.
         return style != WritingStyle.CLEAR || (keepsNumbers(output, input) && !losesPhrase(output, input))
+    }
+
+    /**
+     * English words in Chinese speech ("我明天要去 meeting") must not be translated. They're counted,
+     * not compared, because the model may fix a misheard one.
+     */
+    private fun keepsBorrowedWords(output: String, input: String): Boolean {
+        if (input.none(Languages::isHan)) return true
+        val word = Regex("[A-Za-z]{2,}")
+        return word.findAll(output).count() >= word.findAll(input).count()
     }
 
     /** Every number in the dictation must survive. "One" is mostly a pronoun ("the blue one"). */
@@ -80,7 +91,9 @@ object Faithfulness {
     )
 
     private fun contentWords(text: String): List<String> =
-        text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        // Chinese isn't written with spaces, so each character counts as a word.
+        text.lowercase().replace(Regex("([\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF])"), " $1 ")
+            .split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
             .map { cardinals[it] ?: it }
 
     private fun numbers(text: String): Set<String> {

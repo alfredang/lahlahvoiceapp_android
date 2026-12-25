@@ -2,6 +2,19 @@
 
 All notable changes to LahLah Voice for Android. Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.0] — 2026-12-25 · versionCode 6
+
+### Added
+- Speak English or Mandarin without switching. LahLah Voice hears which one you use and writes in it. Choose your languages in Personalize. Needs Android 14 or later and a one-time language download.
+
+### Fixed
+- Mandarin now uses your phone's own speech recognition.
+- Dictation no longer stops, or loses words, after a pause.
+- English words inside Mandarin stay in English.
+
+### Play submission
+- Production track, full rollout. Replaces versionCode 5.
+
 ## [1.0] — 2026-12-25 · versionCode 5
 
 ### Changed

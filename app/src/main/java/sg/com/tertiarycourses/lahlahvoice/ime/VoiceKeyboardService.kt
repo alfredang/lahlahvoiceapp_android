@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -23,6 +24,7 @@ import sg.com.tertiarycourses.lahlahvoice.core.DictationPipeline
 import sg.com.tertiarycourses.lahlahvoice.core.DictationRecord
 import sg.com.tertiarycourses.lahlahvoice.core.Store
 import sg.com.tertiarycourses.lahlahvoice.speech.Dictation
+import sg.com.tertiarycourses.lahlahvoice.speech.SpeechLanguages
 
 /**
  * The LahLah Voice keyboard: tap the mic, speak, tap again, and the finished text goes into
@@ -64,6 +66,11 @@ class VoiceKeyboardService : InputMethodService() {
         return true
     }
 
+    override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        if (dictation == null) SpeechLanguages.refresh(this)
+    }
+
     override fun onFinishInputView(finishingInput: Boolean) {
         super.onFinishInputView(finishingInput)
         dictation?.cancel()
@@ -97,10 +104,10 @@ class VoiceKeyboardService : InputMethodService() {
         val store = Store.get(this)
         val session = Dictation(
             context = this,
-            languageTag = store.settings.value.languageTag,
+            languageTags = store.settings.value.run { listOf(languageTag) + alsoTags },
             onPartial = { status.text = it.ifBlank { getString(R.string.keyboard_listening) } },
             onLevel = { mic.scaleX = 1f + it * 0.12f; mic.scaleY = mic.scaleX },
-            onFinished = { raw -> finish(raw, store) },
+            onFinished = { raw, heard -> finish(raw, heard, store) },
             onError = { message ->
                 dictation = null
                 showIdle()
@@ -114,7 +121,7 @@ class VoiceKeyboardService : InputMethodService() {
         session.start()
     }
 
-    private fun finish(raw: String, store: Store) {
+    private fun finish(raw: String, heard: String?, store: Store) {
         dictation = null
         mic.scaleX = 1f
         mic.scaleY = 1f
@@ -126,7 +133,7 @@ class VoiceKeyboardService : InputMethodService() {
         working = true
         status.setText(R.string.keyboard_working)
         scope.launch {
-            val result = DictationPipeline.process(raw, store)
+            val result = DictationPipeline.process(raw, store, heard)
             working = false
             showIdle()
             if (result.text.isNotEmpty()) {

@@ -1,10 +1,12 @@
 package sg.com.tertiarycourses.lahlahvoice.core
 
 import android.content.Context
+import android.os.LocaleList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
+import java.util.Locale
 
 /**
  * Everything LahLah Voice keeps, stored on this phone only. Shared by the app and the keyboard,
@@ -42,6 +44,7 @@ class Store private constructor(context: Context) {
             .putBoolean("useModel", next.useModel)
             .putBoolean("keepHistory", next.keepHistory)
             .putString("languageTag", next.languageTag)
+            .putString("alsoTags", next.alsoTags.joinToString(","))
             .putString("writingSample", next.writingSample)
             .apply()
         if (!next.keepHistory) setHistory(emptyList())
@@ -70,13 +73,20 @@ class Store private constructor(context: Context) {
         saveList("history", records.map { it.toJson() })
     }
 
-    private fun loadSettings() = Settings(
+    private fun loadSettings(): Settings {
+        val main = prefs.getString("languageTag", null) ?: "en-US"
+        val locales = LocaleList.getDefault()
+        val phone = List(locales.size()) { locales[it].toLanguageTag() }
+        return Settings(
         style = runCatching { WritingStyle.valueOf(prefs.getString("style", null)!!) }.getOrDefault(WritingStyle.CLEAR),
         useModel = prefs.getBoolean("useModel", true),
         keepHistory = prefs.getBoolean("keepHistory", true),
-        languageTag = prefs.getString("languageTag", null) ?: "en-US",
+        languageTag = main,
+        alsoTags = prefs.getString("alsoTags", null)?.split(",")?.filter { it.isNotEmpty() }
+            ?: Languages.suggested(main, phone, Locale.getDefault().country),
         writingSample = prefs.getString("writingSample", null) ?: "",
-    )
+        )
+    }
 
     private fun <T> loadList(key: String, parse: (org.json.JSONObject) -> T): List<T> {
         val raw = prefs.getString(key, null) ?: return emptyList()

@@ -1,5 +1,6 @@
 package sg.com.tertiarycourses.lahlahvoice.ui
 
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -34,22 +37,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sg.com.tertiarycourses.lahlahvoice.core.DictationPipeline
 import sg.com.tertiarycourses.lahlahvoice.core.DictionaryEntry
 import sg.com.tertiarycourses.lahlahvoice.core.GeminiEditor
+import sg.com.tertiarycourses.lahlahvoice.core.Languages
 import sg.com.tertiarycourses.lahlahvoice.core.ModelStatus
 import sg.com.tertiarycourses.lahlahvoice.core.PersonalNote
 import sg.com.tertiarycourses.lahlahvoice.core.Store
 import sg.com.tertiarycourses.lahlahvoice.core.WritingStyle
-
-private val languages = listOf(
-    "en-US" to "English (US)", "en-GB" to "English (UK)", "en-AU" to "English (Australia)",
-    "en-IN" to "English (India)", "zh-CN" to "Chinese (Mandarin)", "ms-MY" to "Malay",
-)
+import sg.com.tertiarycourses.lahlahvoice.speech.SpeechLanguages
 
 @Composable
 fun PersonalizeScreen(store: Store, modifier: Modifier = Modifier) {
@@ -63,6 +65,33 @@ fun PersonalizeScreen(store: Store, modifier: Modifier = Modifier) {
     var newNote by remember { mutableStateOf("") }
     var newWord by remember { mutableStateOf("") }
     var sample by remember(settings.writingSample) { mutableStateOf(settings.writingSample) }
+
+    val context = LocalContext.current
+    val speech by SpeechLanguages.support.collectAsState()
+    /** Why an extra language won't be heard yet, if it won't. */
+    fun problem(tag: String) = speech?.let {
+        when {
+            it.isInstalled(tag) -> null
+            it.nameOf(tag) == null -> "Can't be detected on this phone. Choose it as the main language instead."
+            it.isPending(tag) -> "Downloading, not heard yet"
+            else -> "Not heard yet. Tap here to download it."
+        }
+    }
+
+    // Packs arrive in the background, so keep looking while this screen is open.
+    LaunchedEffect(settings.languageTag, settings.alsoTags) {
+        while (true) {
+            SpeechLanguages.refresh(context)
+            delay(4_000)
+        }
+    }
+
+    fun chooseMain(tag: String) {
+        SpeechLanguages.download(context, tag)
+        store.updateSettings { s ->
+            s.copy(languageTag = tag, alsoTags = s.alsoTags.filter { Languages.code(it) != Languages.code(tag) })
+        }
+    }
 
     LaunchedEffect(Unit) { status = GeminiEditor.status() }
 
@@ -221,22 +250,60 @@ fun PersonalizeScreen(store: Store, modifier: Modifier = Modifier) {
             }
         }
 
-        item { SectionTitle("Language") }
+        item { SectionTitle("Languages") }
         item {
             Card {
-                languages.forEach { (tag, name) ->
+                Text("Main language", fontWeight = FontWeight.Medium, color = Brand.ink)
+                Languages.all.forEach { (tag, name) ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { store.updateSettings { it.copy(languageTag = tag) } },
+                        Modifier.fillMaxWidth().clickable { chooseMain(tag) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
                             selected = settings.languageTag == tag,
-                            onClick = { store.updateSettings { it.copy(languageTag = tag) } },
+                            onClick = { chooseMain(tag) },
                             colors = RadioButtonDefaults.colors(selectedColor = Brand.ember),
                         )
                         Text(name, color = Brand.ink)
                     }
                 }
+                Spacer(Modifier.size(12.dp))
+                Text("Also detect", fontWeight = FontWeight.Medium, color = Brand.ink)
+                Text(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+                        "Speak any of these and LahLah Voice writes in the one you used. Choose up to two."
+                    else "Needs Android 14 or later. This phone listens for the main language.",
+                    fontSize = 13.sp, color = Brand.muted,
+                )
+                // One English, Mandarin and Malay each: variants of the main language aren't extra ones.
+                Languages.all.filter { Languages.code(it.first) != Languages.code(settings.languageTag) }
+                    .distinctBy { Languages.code(it.first) }.forEach { (tag, name) ->
+                        val on = settings.alsoTags.any { Languages.code(it) == Languages.code(tag) }
+                        val toggle = {
+                            val others = settings.alsoTags.filter { Languages.code(it) != Languages.code(tag) }
+                            if (!on) SpeechLanguages.download(context, tag)
+                            store.updateSettings { it.copy(alsoTags = if (on) others else (others + tag).take(2)) }
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().clickable(onClick = toggle),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = on, onCheckedChange = { toggle() },
+                                colors = CheckboxDefaults.colors(checkedColor = Brand.ember),
+                            )
+                            Column {
+                                Text(name, color = Brand.ink)
+                                problem(tag)?.takeIf { on }?.let {
+                                    Text(
+                                        it, fontSize = 12.sp, color = Brand.muted,
+                                        modifier = Modifier.clickable { SpeechLanguages.download(context, tag) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                Spacer(Modifier.size(8.dp))
                 Text(
                     "Fillers and spoken corrections are handled for English. Other languages are cleaned up by Gemini Nano where available.",
                     fontSize = 12.sp, color = Brand.muted,

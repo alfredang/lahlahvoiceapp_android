@@ -48,7 +48,9 @@ object GeminiEditor {
         }
     }
 
-    suspend fun edit(text: String, style: WritingStyle, dictionary: List<String>, personalContext: String): String? {
+    suspend fun edit(
+        text: String, style: WritingStyle, dictionary: List<String>, personalContext: String, languageTag: String = "en-US",
+    ): String? {
         if (text.isBlank() || status() != ModelStatus.AVAILABLE) return null
         val vocabulary = if (dictionary.isEmpty()) "" else
             "\nSpell these words exactly this way: ${dictionary.take(40).joinToString(", ")}"
@@ -56,9 +58,16 @@ object GeminiEditor {
             "Rewrite this dictation clearly and concisely, as the speaker would have typed it. " +
                 "Remove thinking-aloud words such as okay, so, right? and and then you say that. Keep every point and question."
         else "Rewrite this dictation."
+        // The examples are in English, so without this the model translates other languages.
+        val language = when (Languages.code(languageTag)) {
+            "zh" -> " The dictation is in Chinese. Write the result in Chinese, never in English. " +
+                "English words inside it, such as meeting, stay in English."
+            "ms" -> " The dictation is in Malay. Write the result in Malay, never in English."
+            else -> ""
+        }
         val context = if (personalContext.isEmpty()) "" else "\n\n$personalContext"
         val prompt = instructions(style) + context +
-            "\n\n$task$vocabulary\nReply with only the finished text. No label, quotes or comments.\n\nDICTATION:\n$text"
+            "\n\n$task$language$vocabulary\nReply with only the finished text. No label, quotes or comments.\n\nDICTATION:\n$text"
         return try {
             val response = withTimeoutOrNull(20_000) {
                 model.generateContent(

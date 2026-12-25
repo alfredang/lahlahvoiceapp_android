@@ -6,12 +6,14 @@ data class DictationResult(val raw: String, val text: String, val usedModel: Boo
 /** raw transcript → rules → Gemini Nano → your dictionary */
 object DictationPipeline {
 
-    suspend fun process(raw: String, store: Store): DictationResult {
+    /** [heardTag] is the language the recogniser says it heard, when it says. */
+    suspend fun process(raw: String, store: Store, heardTag: String? = null): DictationResult {
         val settings = store.settings.value
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return DictationResult(raw, "", false)
 
-        val ruled = TranscriptCleaner.clean(trimmed, settings.languageTag, settings.style)
+        val language = Languages.of(trimmed, settings.languageTag, heardTag)
+        val ruled = TranscriptCleaner.clean(trimmed, language, settings.style)
         if (ruled.isEmpty()) return DictationResult(raw, "", false)
 
         var text = ruled
@@ -19,7 +21,7 @@ object DictationPipeline {
         if (settings.useModel && (settings.style != WritingStyle.VERBATIM || ruled != trimmed)) {
             val terms = store.dictionary.value.map { it.term }
             val context = personalContext(store.notes.value, settings.writingSample, settings.style)
-            GeminiEditor.edit(ruled, settings.style, terms, context)?.let {
+            GeminiEditor.edit(ruled, settings.style, terms, context, language)?.let {
                 text = it
                 usedModel = true
             }

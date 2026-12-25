@@ -7,6 +7,8 @@ import org.junit.Test
 import sg.com.tertiarycourses.lahlahvoice.core.DictationPipeline
 import sg.com.tertiarycourses.lahlahvoice.core.DictionaryEntry
 import sg.com.tertiarycourses.lahlahvoice.core.Faithfulness
+import sg.com.tertiarycourses.lahlahvoice.core.HeardText
+import sg.com.tertiarycourses.lahlahvoice.core.Languages
 import sg.com.tertiarycourses.lahlahvoice.core.TranscriptCleaner
 import sg.com.tertiarycourses.lahlahvoice.core.WritingStyle
 
@@ -71,5 +73,59 @@ class CleanerTest {
         assertTrue(Faithfulness.isFaithful(good, said, WritingStyle.CLEAR))
         assertFalse(Faithfulness.isFaithful("The projector is broken. Tell the twelve students.", said, WritingStyle.CLEAR))
         assertFalse(Faithfulness.isFaithful(good.replace("the 12 ", ""), said, WritingStyle.CLEAR))
+    }
+
+    @Test fun knowsWhichLanguageWasSpoken() {
+        assertEquals("zh-CN", Languages.of("我明天要去 meeting，你可以帮我 book 一个 room 吗？", "en-US", null))
+        assertEquals("en-US", Languages.of("Can we meet at three?", "en-US", "en-US"))
+        // Mandarin is the main language, but this was English.
+        assertEquals("en-US", Languages.of("Okay, thank you.", "zh-CN", null))
+        assertEquals("ms-MY", Languages.of("Saya sudah sampai di rumah.", "en-US", "ms-MY"))
+    }
+
+    @Test fun usesTheRecognisersOwnNames() {
+        val names = listOf("en-AU", "en-US", "cmn-Hant-TW", "cmn-Hans-CN")
+        assertEquals("cmn-Hans-CN", Languages.match("zh-CN", names))
+        assertEquals("en-US", Languages.match("en-US", names))
+        assertEquals("en-AU", Languages.match("en-GB", names))
+        assertEquals(null, Languages.match("ms-MY", names))
+        assertEquals(null, Languages.match("zh-CN", listOf("cmn-Hant-TW")))
+        assertEquals("en-US", Languages.of("Okay, thank you.", "en-US", "cmn-Hans-CN"))
+    }
+
+    private fun hear(vararg steps: String?) = HeardText().apply {
+        steps.forEach { if (it == null) languageChanged() else update(it) }
+    }.text
+
+    @Test fun keepsEveryPartOfWhatWasHeard() {
+        // Ordinary running text, with a word corrected along the way.
+        assertEquals("Hi can we meet", hear("I", "Hi can", "Hi can we meat", "Hi can we meet", ""))
+        // It starts again after a pause, guesses, then changes language.
+        assertEquals(
+            "Hello everyone thanks for coming today 我们先讨论下个星期的计划",
+            hear("Hello everyone", "Hello everyone thanks for coming today", "Women", null, "我", "我们先讨论下个星期的计划"),
+        )
+        assertEquals("thanks for coming", hear("很", null, "thanks", "thanks for coming"))
+        assertEquals("Please send the report today Thank you", hear("Please send the report today", "Thank", "Thank you"))
+        // Heard again after the change, not said twice.
+        assertEquals(
+            "Hello everyone thanks for coming today 我们先讨论",
+            hear("Hello everyone thanks for coming today", null, "thanks for", "thanks for coming today 我们先讨论"),
+        )
+        assertEquals("send me the report portal is down", hear("send me the report", null, "portal is down"))
+        assertEquals("Hi can we meet", hear("Hi can", null, "Hi", "Hi can we meet"))
+    }
+
+    @Test fun suggestsMandarinInSingapore() {
+        assertEquals(listOf("zh-CN"), Languages.suggested("en-US", listOf("en-SG"), "SG"))
+        assertEquals(emptyList<String>(), Languages.suggested("en-US", listOf("en-US"), "US"))
+        assertEquals(listOf("en-US"), Languages.suggested("zh-CN", listOf("zh-Hans-SG", "en-SG"), "SG"))
+    }
+
+    @Test fun chineseEditsAreKeptAndTranslationsAreNot() {
+        val said = "那个我明天要去 meeting 不能来吃饭了"
+        assertTrue(Faithfulness.isFaithful("我明天要去 meeting，不能来吃饭了。", said, WritingStyle.CLEAR))
+        assertFalse(Faithfulness.isFaithful("我明天要去开会，不能来吃饭了。", said, WritingStyle.CLEAR))
+        assertFalse(Faithfulness.isFaithful("I have a meeting tomorrow and can't come to dinner.", said, WritingStyle.CLEAR))
     }
 }

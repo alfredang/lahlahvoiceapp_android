@@ -57,6 +57,57 @@ data class Settings(
     /** Use Gemini Nano to understand what you meant, when this phone has it. */
     val useModel: Boolean = true,
     val keepHistory: Boolean = true,
+    /** The main language. */
     val languageTag: String = "en-US",
+    /** Other languages to listen for at the same time (Android 14 and later), so nobody has to switch. */
+    val alsoTags: List<String> = emptyList(),
     val writingSample: String = "",
 )
+
+/** The languages LahLah Voice listens for, and which one a piece of text is in. */
+object Languages {
+    val all = listOf(
+        "en-US" to "English (US)", "en-GB" to "English (UK)", "en-AU" to "English (Australia)",
+        "en-IN" to "English (India)", "zh-CN" to "Chinese (Mandarin)", "ms-MY" to "Malay",
+    )
+
+    /** "zh" for Mandarin whichever way it's written: recognisers also call it "cmn". */
+    fun code(tag: String) = tag.substringBefore('-').lowercase().let { if (it == "cmn") "zh" else it }
+
+    private fun region(tag: String) = tag.substringAfterLast('-', "").uppercase()
+
+    /**
+     * The name a recogniser uses for [tag], from the names it knows. Another country's variant will
+     * do ("en-GB" for "en-US"), except for Chinese, where the country decides the characters.
+     */
+    fun match(tag: String, names: List<String>): String? {
+        val same = names.filter { code(it) == code(tag) }
+        return same.firstOrNull { it.equals(tag, ignoreCase = true) }
+            ?: same.firstOrNull { region(it) == region(tag) }
+            ?: same.firstOrNull().takeIf { code(tag) != "zh" }
+    }
+
+    /**
+     * What to listen for besides the main language, before the speaker has chosen: the phone's other
+     * languages, and Mandarin where English and Mandarin are both everyday languages.
+     */
+    fun suggested(main: String, phoneTags: List<String>, region: String): List<String> {
+        val wanted = phoneTags.map(::code) + if (region in setOf("SG", "MY")) listOf("zh") else emptyList()
+        return wanted.distinct().filter { it != code(main) }
+            .mapNotNull { code -> all.firstOrNull { code(it.first) == code }?.first }.take(2)
+    }
+
+    fun isHan(c: Char) = c in '\u3400'..'\u4DBF' || c in '\u4E00'..'\u9FFF' || c in '\uF900'..'\uFAFF'
+
+    /**
+     * The language a transcript is in. Chinese shows in its characters, even with a few English
+     * words among them. For the rest, the recogniser's own answer is used, then the main language.
+     */
+    fun of(text: String, main: String, detected: String?): String {
+        val han = text.count(::isHan)
+        val latinWords = Regex("[A-Za-z]+").findAll(text).count()
+        if (han > 0 && han >= latinWords) return "zh-CN"
+        val heard = detected?.takeIf { code(it) != "zh" } ?: main
+        return if (code(heard) == "zh" && latinWords > 0) "en-US" else heard
+    }
+}

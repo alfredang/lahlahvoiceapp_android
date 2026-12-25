@@ -66,6 +66,7 @@ import sg.com.tertiarycourses.lahlahvoice.core.DictationRecord
 import sg.com.tertiarycourses.lahlahvoice.core.DictationResult
 import sg.com.tertiarycourses.lahlahvoice.core.Store
 import sg.com.tertiarycourses.lahlahvoice.speech.Dictation
+import sg.com.tertiarycourses.lahlahvoice.speech.SpeechLanguages
 import java.text.DateFormat
 import java.util.Date
 
@@ -101,16 +102,22 @@ fun DictateScreen(store: Store, modifier: Modifier = Modifier) {
         }
     }
 
+    // One question at a time: the next language is fetched the next time the app opens.
+    LaunchedEffect(hasMic) {
+        SpeechLanguages.refresh(context)
+        if (hasMic) SpeechLanguages.downloadOnce(context, store.settings.value.run { listOf(languageTag) + alsoTags })
+    }
+
     fun start() {
         result = null
         message = null
         partial = ""
         val session = Dictation(
             context = context,
-            languageTag = store.settings.value.languageTag,
+            languageTags = store.settings.value.run { listOf(languageTag) + alsoTags },
             onPartial = { partial = it },
             onLevel = { level = it },
-            onFinished = { raw ->
+            onFinished = { raw, heard ->
                 dictation = null
                 level = 0f
                 if (raw.isBlank()) {
@@ -119,7 +126,7 @@ fun DictateScreen(store: Store, modifier: Modifier = Modifier) {
                 } else {
                     phase = Phase.WORKING
                     scope.launch {
-                        val processed = DictationPipeline.process(raw, store)
+                        val processed = DictationPipeline.process(raw, store, heard)
                         result = processed
                         phase = Phase.IDLE
                         if (processed.text.isNotEmpty()) {

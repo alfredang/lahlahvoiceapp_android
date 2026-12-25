@@ -15,8 +15,10 @@ This is the Android version of [LahLah Voice for Mac, Windows and iPhone](https:
 ## Features
 
 - **Dictate in the app:** tap the mic, speak, tap again. Copy or share the result.
-- **Voice keyboard:** turn on the LahLah Voice keyboard and dictate into any app. Android, unlike
-  iOS, lets a keyboard use the microphone once the app has permission.
+- **Voice keyboard:** turn on the LahLah Voice keyboard and dictate into any app. Android lets a
+  keyboard use the microphone once the app has permission.
+- **Several languages at once** (Android 14 and later): choose a main language and up to two more,
+  such as English and Mandarin. LahLah Voice hears which one you use and writes in it.
 - **Gemini Nano** (on supported phones such as the Pixel 9 and Galaxy S25) works out what you meant,
   fixes words the recogniser misheard and applies your writing style. Other phones use the
   built-in rules.
@@ -39,6 +41,11 @@ Microphone → Android SpeechRecognizer (on-device when available) → rules →
   leaves out a phrase. Any failure keeps the rule-based text.
 - **Speech** (`speech/Dictation.kt`) prefers the on-device recogniser. If the phone lacks the offline
   pack for the language, it asks Android to download it and uses the standard recogniser meanwhile.
+  `speech/SpeechLanguages.kt` asks the recogniser which languages it has and what it calls them:
+  Google's knows Mandarin as `cmn-Hans-CN`, not `zh-CN`.
+- **Several languages:** on Android 14 and later the recogniser detects the language and switches by
+  itself. It starts its running text again at a pause or a change of language, so `core/HeardText.kt`
+  keeps the earlier parts.
   Pauses don't end a dictation; tapping the mic again does.
 - **Keyboard** (`ime/VoiceKeyboardService.kt`) is an input method with a mic, space, delete,
   enter and a key to switch back to your usual keyboard.
@@ -70,6 +77,8 @@ Release signing reads `keystore.properties` and `upload-keystore.jks`, which are
   corrections, but not tone or misheard words.
 - AICore may decline Gemini Nano requests from the keyboard, since it isn't the app in front. The
   rules are used then.
+- Detecting languages needs Android 14 and each language's offline pack. Google's on-device
+  recogniser has no Malay, so choose Malay as the main language to use it.
 - Spoken-correction rules are English. Other languages rely on Gemini Nano.
 
 ## Privacy and terms
