@@ -6,15 +6,22 @@ data class DictationResult(val raw: String, val text: String, val usedModel: Boo
 /** raw transcript → rules → Gemini Nano → your dictionary */
 object DictationPipeline {
 
+    /**
+     * A recogniser that heard only a pause can still write a lone "。". That isn't a dictation.
+     * "?" and "!" stay, because a speaker can dictate them on their own.
+     */
+    fun isSilence(text: String): Boolean = text.all { it.isWhitespace() || it in "。．.，,、…·;；:：" }
+
     /** [heardTag] is the language the recogniser says it heard, when it says. */
     suspend fun process(raw: String, store: Store, heardTag: String? = null): DictationResult {
         val settings = store.settings.value
         val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return DictationResult(raw, "", false)
+        if (isSilence(trimmed)) return DictationResult(raw, "", false)
 
         val language = Languages.of(trimmed, settings.languageTag, heardTag)
         val ruled = TranscriptCleaner.clean(trimmed, language, settings.style)
-        if (ruled.isEmpty()) return DictationResult(raw, "", false)
+        // "Hmm…" is only punctuation once the hesitation is gone.
+        if (isSilence(ruled)) return DictationResult(raw, "", false)
 
         var text = ruled
         var usedModel = false

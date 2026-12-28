@@ -34,6 +34,18 @@ class CleanerTest {
 
     @Test fun spokenPunctuation() = assertEquals("Are you coming?", clean("are you coming question mark"))
 
+    @Test fun aPauseAloneIsNotSpeech() {
+        for (text in listOf("", "。", ".", " 。 ", "，", "…", "。。")) assertTrue(text, DictationPipeline.isSilence(text))
+        for (text in listOf("好。", "OK", "5", "?", "！", "👍")) assertFalse(text, DictationPipeline.isSilence(text))
+    }
+
+    @Test fun hesitationAloneLeavesNothing() {
+        for (said in listOf("Um.", "uh, um.", "Hmm…")) {
+            val cleaned = clean(said)
+            assertTrue("$said became $cleaned", DictationPipeline.isSilence(cleaned))
+        }
+    }
+
     @Test fun veryCasual() = assertEquals(
         "see you tomorrow",
         TranscriptCleaner.clean("see you tomorrow", style = WritingStyle.VERY_CASUAL),

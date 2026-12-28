@@ -46,7 +46,7 @@ Microphone → Android SpeechRecognizer (on-device when available) → rules →
 - **Several languages:** on Android 14 and later the recogniser detects the language and switches by
   itself. It starts its running text again at a pause or a change of language, so `core/HeardText.kt`
   keeps the earlier parts.
-  Pauses don't end a dictation; tapping the mic again does.
+  Pauses don't end a dictation; tapping the mic again does. A pause or an "um" on its own adds nothing.
 - **Keyboard** (`ime/VoiceKeyboardService.kt`) is an input method with a mic, space, delete,
   enter and a key to switch back to your usual keyboard.
 

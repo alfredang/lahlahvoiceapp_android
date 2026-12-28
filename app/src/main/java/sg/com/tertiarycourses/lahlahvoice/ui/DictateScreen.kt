@@ -120,7 +120,7 @@ fun DictateScreen(store: Store, modifier: Modifier = Modifier) {
             onFinished = { raw, heard ->
                 dictation = null
                 level = 0f
-                if (raw.isBlank()) {
+                if (DictationPipeline.isSilence(raw)) {
                     phase = Phase.IDLE
                     message = "Didn't catch that. Try again."
                 } else {

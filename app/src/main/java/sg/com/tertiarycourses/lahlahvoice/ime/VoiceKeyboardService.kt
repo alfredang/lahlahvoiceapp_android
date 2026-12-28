@@ -125,7 +125,7 @@ class VoiceKeyboardService : InputMethodService() {
         dictation = null
         mic.scaleX = 1f
         mic.scaleY = 1f
-        if (raw.isBlank()) {
+        if (DictationPipeline.isSilence(raw)) {
             showIdle()
             status.text = "Didn't catch that."
             return

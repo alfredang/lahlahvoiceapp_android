@@ -2,6 +2,14 @@
 
 All notable changes to LahLah Voice for Android. Format: [Keep a Changelog](https://keepachangelog.com).
 
+## [1.1.1] — 2026-12-28 · versionCode 7
+
+### Fixed
+- A pause or an "um" on its own no longer adds an empty dictation to your history or a stray full stop to your text.
+
+### Play submission
+- Production track, full rollout. Replaces versionCode 6.
+
 ## [1.0] — 2026-12-25 · versionCode 6
 
 ### Added
